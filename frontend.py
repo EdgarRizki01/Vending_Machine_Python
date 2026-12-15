@@ -878,10 +878,16 @@ class PaymentFrame(tk.Frame):
         self.status_label.configure(text=message, fg=colors.get(kind, MUTED))
 
 
-class FinishFrame(tk.Frame):
-    def __init__(self, parent, app):
-        super().__init__(parent, bg=BG)
+class InvoiceDialog(tk.Toplevel):
+    def __init__(self, app):
+        super().__init__(app)
         self.app = app
+        self.title("Invoice")
+        self.configure(bg=LINE)
+        self.resizable(False, False)
+        self.transient(app)
+        self.protocol("WM_DELETE_WINDOW", self.close)
+
         order = app.last_order or {
             "items": "-",
             "total": 0,
@@ -890,13 +896,10 @@ class FinishFrame(tk.Frame):
             "time": "-",
         }
 
-        wrapper = tk.Frame(self, bg=BG)
-        wrapper.pack(expand=True)
-
-        card = make_card(wrapper)
-        card.pack()
+        card = tk.Frame(self, bg=CARD)
+        card.pack(fill="both", expand=True, padx=1, pady=1)
         inner = tk.Frame(card, bg=CARD)
-        inner.pack(padx=36, pady=32)
+        inner.pack(padx=30, pady=26)
 
         badge = tk.Label(
             inner,
@@ -954,18 +957,22 @@ class FinishFrame(tk.Frame):
 
         details = tk.Frame(inner, bg=CARD)
         details.pack(fill="x")
-        self.add_detail(details, 0, "Produk", order["items"], wraplength=360)
+        self.add_detail(details, 0, "Produk", order["items"], wraplength=300)
         self.add_detail(details, 1, "Uang dibayar", rupiah(order["paid"]))
         self.add_detail(details, 2, "Waktu", order["time"])
 
         buttons = tk.Frame(inner, bg=CARD)
         buttons.pack(fill="x", pady=(22, 0))
-        make_button(buttons, "Beli Lagi", self.app.show_purchase, style="primary").pack(
-            side="left"
-        )
-        make_button(buttons, "Keluar", self.app.confirm_exit, style="danger").pack(
-            side="right"
-        )
+        make_button(buttons, "Beli Lagi", self.close, style="primary").pack(side="left")
+        make_button(buttons, "Keluar", self.exit_app, style="danger").pack(side="right")
+
+        self.update_idletasks()
+        width = 500
+        height = self.winfo_reqheight()
+        x = app.winfo_rootx() + (app.winfo_width() - width) // 2
+        y = app.winfo_rooty() + (app.winfo_height() - height) // 3
+        self.geometry(f"{width}x{height}+{max(x, 0)}+{max(y, 0)}")
+        self.grab_set()
 
     def add_detail(self, parent, row, label, value, wraplength=0):
         tk.Label(
@@ -982,6 +989,15 @@ class FinishFrame(tk.Frame):
             anchor="e",
         ).grid(row=row, column=1, sticky="e", padx=(28, 0), pady=3)
         parent.columnconfigure(1, weight=1)
+
+    def close(self):
+        self.grab_release()
+        self.destroy()
+
+    def exit_app(self):
+        if not self.app.confirm_exit():
+            self.grab_set()
+            self.focus_set()
 
 
 class AdminLoginDialog(tk.Toplevel):
@@ -1602,6 +1618,8 @@ class VendingApp(tk.Tk):
             self, "Keluar", "Apakah Anda yakin ingin keluar dari program?"
         ):
             self.destroy()
+            return True
+        return False
 
     def show_purchase(self, keep_cart=False):
         if not keep_cart:
@@ -1615,7 +1633,8 @@ class VendingApp(tk.Tk):
         self.switch_to(PaymentFrame)
 
     def show_finish(self):
-        self.switch_to(FinishFrame)
+        self.show_purchase()
+        InvoiceDialog(self)
 
     def show_admin_login(self):
         for child in self.winfo_children():

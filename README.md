@@ -10,6 +10,8 @@ Tampilan mengacu pada `image.png`.
 - **Keranjang belanja** yang mendukung pembelian beberapa produk sekaligus.
 - **Validasi stok** sebelum produk masuk keranjang dan sebelum transaksi disimpan.
 - **Pembayaran** dengan validasi nominal, perhitungan kembalian, dan pengecekan saldo kas mesin.
+- **Invoice pop-up**: total belanja sebagai angka utama, kembalian di bawahnya, dengan tombol
+  **Beli Lagi** dan **Keluar**.
 - **Login admin** lewat pop-up dengan pesan kegagalan.
 - **Pengelolaan produk**: tambah, ubah, dan hapus produk.
 - **Riwayat & saldo**: daftar transaksi tersimpan beserta saldo kas mesin saat ini.
@@ -68,7 +70,9 @@ Di bagian atas tersedia:
    Bila tidak cukup, transaksi dibatalkan dan pengguna diminta memakai uang lebih kecil
    atau membeli lebih banyak.
 8. Stok diperbarui, transaksi disimpan, saldo kas mesin diperbarui, lalu kembalian ditampilkan.
-9. Pengguna memilih **Beli Lagi** atau **Keluar** (dengan konfirmasi).
+   Invoice tampil sebagai pop-up di atas tampilan utama yang sudah bersih untuk transaksi baru.
+9. Pada pop-up invoice, pengguna memilih **Beli Lagi** (menutup pop-up) atau **Keluar**
+   (dengan konfirmasi). Menutup pop-up lewat tombol X juga kembali ke tampilan utama.
 
 ### Alur admin
 
@@ -274,7 +278,7 @@ Memproses pembayaran dari awal sampai transaksi tersimpan. Urutan pemeriksaannya
    `VendingError("stock_changed", name=...)`.
 6. Panggil `save_purchase` untuk mengurangi stok, menyimpan transaksi, dan menambah kas.
 
-Jika berhasil, fungsi mengembalikan dictionary yang dipakai layar invoice:
+Jika berhasil, fungsi mengembalikan dictionary yang dipakai pop-up invoice:
 
 ```python
 {
