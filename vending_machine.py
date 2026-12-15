@@ -1,5 +1,5 @@
 from backend import init_database
-from ui import VendingApp
+from frontend import VendingApp
 
 
 def main():
