@@ -98,10 +98,21 @@ Saldo kas awal adalah **Rp 200.000**. Setiap transaksi menambah saldo kas sebesa
 
 ```
 vending-machine/
-├── vending_machine.py   # seluruh aplikasi (UI, logika, database)
+├── vending_machine.py   # titik masuk aplikasi (main)
+├── backend.py           # database SQLite + logika bisnis (tanpa tkinter)
+├── ui.py                # seluruh tampilan Tkinter
 ├── README.md            # dokumentasi ini
 └── vending.db           # dibuat otomatis saat aplikasi dijalankan
 ```
+
+Pemisahan lapisan:
+
+- `backend.py` menangani koneksi SQLite, data produk, transaksi, saldo kas, serta aturan
+  bisnis (validasi stok, uang kurang, kecukupan kembalian). Modul ini tidak mengimpor `tkinter`.
+- `ui.py` hanya menangani tampilan dan interaksi, lalu memanggil fungsi dari `backend.py`.
+  Kesalahan bisnis dikirim sebagai `VendingError` dengan kode seperti `underpaid` atau
+  `insufficient_cash`, dan UI yang menerjemahkannya menjadi pesan.
+- `vending_machine.py` menyiapkan database lalu menjalankan aplikasi.
 
 Untuk mengulang dari data awal, hapus `vending.db` lalu jalankan aplikasi kembali.
 
