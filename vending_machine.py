@@ -1,5 +1,3 @@
-"""Titik masuk aplikasi vending machine."""
-
 from backend import init_database
 from ui import VendingApp
 

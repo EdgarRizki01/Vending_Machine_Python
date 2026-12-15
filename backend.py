@@ -1,5 +1,3 @@
-"""Lapisan data dan logika bisnis vending machine."""
-
 import hashlib
 import sqlite3
 from datetime import datetime
@@ -10,8 +8,6 @@ TIME_FORMAT = "%d-%m-%Y %H:%M"
 
 
 class VendingError(Exception):
-    """Kesalahan logika bisnis dengan kode dan data pendukung."""
-
     def __init__(self, code, **data):
         super().__init__(code)
         self.code = code

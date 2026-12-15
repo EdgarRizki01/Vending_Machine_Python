@@ -122,6 +122,9 @@ Pemisahan lapisan:
   `insufficient_cash`, dan UI yang menerjemahkannya menjadi pesan.
 - `vending_machine.py` menyiapkan database lalu menjalankan aplikasi.
 
+Seluruh penjelasan peran modul ditulis di README ini; file `.py` sengaja dibiarkan tanpa
+komentar dan docstring agar kode tetap ringkas.
+
 Untuk mengulang dari data awal, cadangkan file `vending.db` lebih dulu lalu salin kembali
 saat ingin mereset isi database. Jika file itu dihapus, aplikasi tetap berjalan dengan
 tabel kosong dan produk harus ditambahkan lewat panel admin.

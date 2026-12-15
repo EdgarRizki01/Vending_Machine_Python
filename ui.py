@@ -1,5 +1,3 @@
-"""Lapisan antarmuka Tkinter vending machine."""
-
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
@@ -921,29 +919,44 @@ class FinishFrame(tk.Frame):
             font=ui_font(10),
         ).pack(anchor="w")
 
-        change_box = tk.Frame(inner, bg=SOFT)
-        change_box.pack(fill="x", pady=(20, 18))
+        summary = tk.Frame(inner, bg=SOFT)
+        summary.pack(fill="x", pady=(20, 18))
         tk.Label(
-            change_box,
-            text="KEMBALIAN",
+            summary,
+            text="TOTAL BELANJA",
             bg=SOFT,
             fg=MUTED,
             font=ui_font(9, "bold"),
         ).pack(anchor="w", padx=18, pady=(14, 0))
         tk.Label(
-            change_box,
+            summary,
+            text=rupiah(order["total"]),
+            bg=SOFT,
+            fg=INK,
+            font=ui_font(30, "bold"),
+        ).pack(anchor="w", padx=18, pady=(0, 10))
+
+        divider = tk.Frame(summary, bg=LINE, height=1)
+        divider.pack(fill="x", padx=18, pady=(0, 8))
+
+        change_row = tk.Frame(summary, bg=SOFT)
+        change_row.pack(fill="x", padx=18, pady=(0, 14))
+        tk.Label(
+            change_row, text="Kembalian", bg=SOFT, fg=MUTED, font=ui_font(10)
+        ).pack(side="left")
+        tk.Label(
+            change_row,
             text=rupiah(order["change"]),
             bg=SOFT,
             fg=SUCCESS,
-            font=ui_font(26, "bold"),
-        ).pack(anchor="w", padx=18, pady=(0, 14))
+            font=ui_font(15, "bold"),
+        ).pack(side="right")
 
         details = tk.Frame(inner, bg=CARD)
         details.pack(fill="x")
         self.add_detail(details, 0, "Produk", order["items"], wraplength=360)
-        self.add_detail(details, 1, "Total belanja", rupiah(order["total"]))
-        self.add_detail(details, 2, "Uang dibayar", rupiah(order["paid"]))
-        self.add_detail(details, 3, "Waktu", order["time"])
+        self.add_detail(details, 1, "Uang dibayar", rupiah(order["paid"]))
+        self.add_detail(details, 2, "Waktu", order["time"])
 
         buttons = tk.Frame(inner, bg=CARD)
         buttons.pack(fill="x", pady=(22, 0))
