@@ -2,4 +2,4 @@ prd.md
 PROGRESS.md
 __pycache__/
 *.pyc
-vending.db
+src/vending.db
