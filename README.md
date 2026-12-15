@@ -1,0 +1,112 @@
+# Vending Machine
+
+Aplikasi simulasi vending machine berbasis **Python + Tkinter** dengan penyimpanan **SQLite**.
+Aplikasi mengikuti alur pada `flowchart algoritma.json`; tampilan awal langsung membuka layar pembelian.
+Tampilan mengacu pada `image.png`.
+
+## Fitur
+
+- **Pembelian produk** lewat keypad angka atau klik langsung pada daftar produk.
+- **Keranjang belanja** yang mendukung pembelian beberapa produk sekaligus.
+- **Validasi stok** sebelum produk masuk keranjang dan sebelum transaksi disimpan.
+- **Pembayaran** dengan validasi nominal, perhitungan kembalian, dan pengecekan saldo kas mesin.
+- **Login admin** lewat pop-up dengan pesan kegagalan.
+- **Pengelolaan produk**: tambah, ubah, dan hapus produk.
+- **Riwayat & saldo**: daftar transaksi tersimpan beserta saldo kas mesin saat ini.
+- **Uang sisa**: melihat saldo kembalian mesin sekaligus menambahkannya lewat panel admin.
+- Data produk, transaksi, akun admin, dan saldo kas disimpan di database SQLite.
+
+## Menjalankan
+
+Prasyarat: Python 3 dan modul `tkinter`. Tidak ada dependensi pihak ketiga.
+
+```bash
+cd vending-machine
+python3 vending_machine.py
+```
+
+Jika `tkinter` belum tersedia di Linux:
+
+```bash
+sudo apt install python3-tk
+```
+
+Database `vending.db` dibuat otomatis saat aplikasi pertama kali dijalankan,
+beserta contoh produk dan saldo kas awal.
+
+## Akun Admin
+
+| Username | Password |
+| -------- | -------- |
+| admin    | admin123 |
+
+Akun default dibuat otomatis jika tabel admin masih kosong.
+
+## Alur Aplikasi
+
+### Tampilan utama
+
+Saat aplikasi dibuka, data produk diambil dari database dan aplikasi langsung menampilkan
+daftar produk beserta keypad. Saldo kas mesin tidak ditampilkan di tampilan utama.
+Di bagian atas tersedia:
+
+- **Admin** untuk membuka pop-up login admin.
+- **Keluar** untuk menutup aplikasi, dengan dialog konfirmasi.
+
+### Alur pembelian
+
+1. Daftar produk dan keypad ditampilkan.
+2. Pengguna memilih produk (klik atau ketik kode lalu `#`) dan memasukkan jumlah (`#`).
+3. Stok dicek. Jika tidak cukup, muncul pesan dan pengguna memilih ulang.
+4. Setelah produk masuk keranjang, pengguna dapat menambah produk lagi atau menekan
+   **Bayar Sekarang** (setara jawaban "tidak" pada "tambah produk lagi?").
+5. Total harga dihitung, lalu pengguna memasukkan nominal uang.
+6. Jika uang kurang, nominal yang kurang ditampilkan dan pengguna mengulang input.
+7. Jika uang cukup, saldo kas mesin dicek untuk memastikan kembalian tersedia.
+   Bila tidak cukup, transaksi dibatalkan dan pengguna diminta memakai uang lebih kecil
+   atau membeli lebih banyak.
+8. Stok diperbarui, transaksi disimpan, saldo kas mesin diperbarui, lalu kembalian ditampilkan.
+9. Pengguna memilih **Beli Lagi** atau **Keluar** (dengan konfirmasi).
+
+### Alur admin
+
+1. Tombol **Admin** membuka pop-up login di atas tampilan utama.
+2. Admin memasukkan username dan password.
+3. Jika login gagal, muncul pesan dan admin dapat mencoba lagi.
+4. Jika login valid, panel admin tampil sebagai jendela pop-up. Admin memilih operasi:
+   tambah produk, ubah produk, hapus produk, riwayat & saldo, atau uang sisa.
+5. Setelah setiap operasi, aplikasi menanyakan apakah ingin melakukan operasi lagi.
+   - **Ya** kembali ke menu admin.
+   - **Tidak** logout.
+6. Pada menu **Uang Sisa**, saldo kembalian mesin tampil beserta form untuk menambahkannya.
+   Saldo langsung diperbarui di tempat setelah uang ditambahkan.
+7. Tombol **Logout** menutup panel admin dan kembali ke tampilan utama.
+
+## Struktur Database
+
+| Tabel          | Isi                                                                 |
+| -------------- | ------------------------------------------------------------------- |
+| `products`     | `id`, `code`, `name`, `price`, `stock`                              |
+| `transactions` | `id`, `items`, `total`, `paid`, `change_amount`, `created_at`       |
+| `admins`       | `id`, `username`, `password_hash`                                   |
+| `settings`     | `key`, `value` (menyimpan saldo kas mesin pada key `cash`)          |
+
+Saldo kas awal adalah **Rp 200.000**. Setiap transaksi menambah saldo kas sebesar total belanja
+(uang masuk dikurangi kembalian yang keluar).
+
+## Struktur Proyek
+
+```
+vending-machine/
+├── vending_machine.py   # seluruh aplikasi (UI, logika, database)
+├── README.md            # dokumentasi ini
+└── vending.db           # dibuat otomatis saat aplikasi dijalankan
+```
+
+Untuk mengulang dari data awal, hapus `vending.db` lalu jalankan aplikasi kembali.
+
+## Catatan
+
+- Password admin disimpan sebagai hash SHA-256 agar password asli tidak tersimpan di database.
+  Untuk penggunaan nyata, gunakan algoritma hashing khusus password seperti bcrypt atau argon2.
+- Aplikasi berjalan sebagai satu proses lokal, sehingga tidak ada penanganan akses bersamaan.
