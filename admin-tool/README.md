@@ -1,25 +1,27 @@
 # Admin Tool
 
 Skrip mandiri untuk menambahkan user admin ke database aplikasi vending machine.
-Skrip ini **tidak** diimpor oleh aplikasi utama dan tidak mengubah kode
-`vending-machine/`; ia hanya membuka file database SQLite secara langsung.
+Skrip ini **tidak** diimpor oleh aplikasi utama di folder `src/` dan tidak mengubah
+kode aplikasi; ia hanya membuka file database SQLite secara langsung.
 
 Jika file database belum ada (misalnya terhapus), skrip akan membuat file beserta
 tabel-tabel yang dibutuhkan, lalu menambahkan user admin.
 
 ## Lokasi database
 
-Secara default skrip memakai:
+Secara default skrip memakai file database aplikasi:
 
 ```text
-vending-machine/vending.db
+vending-machine/src/vending.db
 ```
 
+Path ini dihitung dari lokasi `admin-tool/add_user.py` (`../src/vending.db`), sehingga
+skrip tetap mengarah ke database yang benar meskipun dijalankan dari folder lain.
 Path lain bisa ditentukan dengan opsi `--db`.
 
 ## Pemakaian
 
-Jalankan dari folder mana saja:
+Jalankan dari folder `vending-machine`:
 
 ```bash
 python3 admin-tool/add_user.py
@@ -61,5 +63,7 @@ dan tidak menimpa password yang tersimpan.
 
 - Hanya memakai pustaka standar Python (`sqlite3`, `hashlib`, `argparse`, `getpass`).
 - Format hash password sama dengan aplikasi: `SHA-256("vending::" + password)`.
+- Jika `src/vending.db` belum ada, skrip membuat file dan seluruh tabel aplikasi
+  (`admins`, `products`, `transactions`, `settings`) di folder `src/`.
 - Saat database baru dibuat, tabel produk masih kosong; tambahkan produk lewat
-  panel admin aplikasi.
+  panel admin aplikasi setelah login.

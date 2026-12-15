@@ -1,8 +1,8 @@
 # Vending Machine
 
 Aplikasi simulasi vending machine berbasis **Python + Tkinter** dengan penyimpanan **SQLite**.
-Aplikasi mengikuti alur pada `flowchart algoritma.json`; tampilan awal langsung membuka layar pembelian.
-Tampilan mengacu pada `image.png`.
+Aplikasi mengikuti alur pada `flowchart algoritma.json` dan tampilan mengacu pada `image.png`
+(keduanya berada di folder induk proyek). Tampilan awal langsung membuka layar pembelian.
 
 ## Fitur
 
@@ -17,6 +17,8 @@ Tampilan mengacu pada `image.png`.
 - **Riwayat & saldo**: daftar transaksi tersimpan beserta saldo kas mesin saat ini.
 - **Uang sisa**: melihat saldo kembalian mesin, menambah uang, dan tarik tunai lewat panel admin.
 - Data produk, transaksi, akun admin, dan saldo kas disimpan di database SQLite.
+- **Kelola user admin** lewat skrip mandiri `admin-tool/add_user.py`: user default,
+  user custom, mode interaktif, dan ganti password.
 
 ## Menjalankan
 
@@ -24,7 +26,7 @@ Prasyarat: Python 3 dan modul `tkinter`. Tidak ada dependensi pihak ketiga.
 
 ```bash
 cd vending-machine
-python3 vending_machine.py
+python3 src/vending_machine.py
 ```
 
 Jika `tkinter` belum tersedia di Linux:
@@ -33,10 +35,11 @@ Jika `tkinter` belum tersedia di Linux:
 sudo apt install python3-tk
 ```
 
-Database `vending.db` disertakan bersama proyek dan sudah berisi 6 produk contoh,
+Database `src/vending.db` disertakan bersama proyek dan sudah berisi produk contoh,
 akun admin, serta saldo kas awal. Data produk hanya tersimpan di file SQLite tersebut,
 tidak ditulis di dalam kode program. Jika file database dihapus, aplikasi tetap berjalan
-dengan tabel kosong dan produk dapat ditambahkan lewat panel admin.
+dan membuat tabel kosong di `src/vending.db`; tambahkan user admin dengan
+`admin-tool/add_user.py` sebelum login ke panel admin.
 
 ## Akun Admin
 
@@ -44,7 +47,30 @@ dengan tabel kosong dan produk dapat ditambahkan lewat panel admin.
 | -------- | -------- |
 | admin    | admin123 |
 
-Akun default dibuat otomatis jika tabel admin masih kosong.
+Akun di atas sudah tersimpan di `src/vending.db` bawaan. Jika database dihapus atau
+ingin menambah user admin lain, gunakan skrip mandiri di folder `admin-tool/`.
+
+## Mengelola User Admin
+
+Skrip `admin-tool/add_user.py` berdiri sendiri dan tidak diimpor oleh aplikasi utama.
+Skrip ini langsung membuka `src/vending.db` dan membuat tabel database bila file belum ada.
+
+Jalankan dari folder `vending-machine`:
+
+```bash
+python3 admin-tool/add_user.py
+python3 admin-tool/add_user.py --username kasir --password rahasia123
+python3 admin-tool/add_user.py --interactive
+python3 admin-tool/add_user.py --replace
+```
+
+- Tanpa opsi, skrip menambahkan user default `admin` / `admin123`.
+- `--username` dan `--password` membuat user custom.
+- `--interactive` meminta username dan password lewat terminal.
+- `--replace` mengganti password jika username sudah ada.
+- `--db PATH` memakai database di lokasi lain.
+
+Penjelasan lengkap ada di [`admin-tool/README.md`](admin-tool/README.md).
 
 ## Alur Aplikasi
 
@@ -107,47 +133,56 @@ Di bagian atas tersedia:
 Saldo kas awal adalah **Rp 200.000**. Setiap transaksi menambah saldo kas sebesar total belanja
 (uang masuk dikurangi kembalian yang keluar).
 
-Data awal (6 produk contoh, akun admin, saldo kas) sudah tersimpan langsung di dalam file
-`vending.db`. Aplikasi hanya membuat tabel jika belum ada dan tidak menanam data awal apa pun
+Data awal (produk contoh, akun admin, saldo kas) sudah tersimpan langsung di dalam file
+`src/vending.db`. Aplikasi hanya membuat tabel jika belum ada dan tidak menanam data awal apa pun
 di kode, sehingga seluruh isi katalog dan saldo dikelola lewat database dan panel admin.
 
 ## Struktur Proyek
 
 ```
 vending-machine/
-├── vending_machine.py   # titik masuk aplikasi (main)
-├── backend.py           # database SQLite + logika bisnis (tanpa tkinter)
-├── frontend.py          # seluruh tampilan Tkinter
-├── vending.db           # database siap pakai (berisi produk, admin, saldo kas)
-└── README.md            # dokumentasi ini
+├── src/
+│   ├── vending_machine.py   # titik masuk aplikasi (main)
+│   ├── backend.py           # database SQLite + logika bisnis (tanpa tkinter)
+│   ├── frontend.py          # seluruh tampilan Tkinter
+│   └── vending.db           # database siap pakai (berisi produk, admin, saldo kas)
+├── admin-tool/
+│   ├── add_user.py          # skrip mandiri tambah/ganti user admin
+│   └── README.md            # panduan penggunaan admin-tool
+├── README.md                # dokumentasi ini
+└── PROGRESS.md              # catatan progres pengembangan
 ```
 
-Pemisahan lapisan:
+Pemisahan lapisan dan folder:
 
-- `backend.py` menangani koneksi SQLite, data produk, transaksi, saldo kas, serta aturan
+- `src/backend.py` menangani koneksi SQLite, data produk, transaksi, saldo kas, serta aturan
   bisnis (validasi stok, uang kurang, kecukupan kembalian). Modul ini tidak mengimpor `tkinter`.
-- `frontend.py` hanya menangani tampilan dan interaksi, lalu memanggil fungsi dari `backend.py`.
-  Kesalahan bisnis dikirim sebagai `VendingError` dengan kode seperti `underpaid` atau
-  `insufficient_cash`, dan UI yang menerjemahkannya menjadi pesan.
-- `vending_machine.py` menyiapkan database lalu menjalankan aplikasi.
+- `src/frontend.py` hanya menangani tampilan dan interaksi, lalu memanggil fungsi dari
+  `src/backend.py`. Kesalahan bisnis dikirim sebagai `VendingError` dengan kode seperti
+  `underpaid` atau `insufficient_cash`, dan UI yang menerjemahkannya menjadi pesan.
+- `src/vending_machine.py` menyiapkan database lalu menjalankan aplikasi. Jalankan dengan
+  `python3 src/vending_machine.py` dari folder `vending-machine`.
+- `admin-tool/add_user.py` adalah alat terpisah untuk menambah atau mengganti user admin
+  di `src/vending.db`. Skrip ini tidak diimpor oleh aplikasi utama.
 
 Seluruh penjelasan peran modul ditulis di README ini; file `.py` sengaja dibiarkan tanpa
 komentar dan docstring agar kode tetap ringkas.
 
-Untuk mengulang dari data awal, cadangkan file `vending.db` lebih dulu lalu salin kembali
+Untuk mengulang dari data awal, cadangkan file `src/vending.db` lebih dulu lalu salin kembali
 saat ingin mereset isi database. Jika file itu dihapus, aplikasi tetap berjalan dengan
-tabel kosong dan produk harus ditambahkan lewat panel admin.
+tabel kosong; buat ulang user admin lewat `admin-tool/add_user.py`, lalu tambahkan produk
+lewat panel admin.
 
-## Referensi Fungsi `backend.py`
+## Referensi Fungsi `src/backend.py`
 
-Modul `backend.py` tidak mengimpor `tkinter`. Semua fungsi di bawah dapat dipanggil langsung
+Modul `src/backend.py` tidak mengimpor `tkinter`. Semua fungsi di bawah dapat dipanggil langsung
 dari skrip Python lain, misalnya untuk pengujian.
 
 ### Konstanta dan kelas
 
 | Nama | Keterangan |
 | ---- | ---------- |
-| `DB_FILE` | Path file `vending.db` yang berada di folder yang sama dengan `backend.py`. Semua koneksi memakai path ini. |
+| `DB_FILE` | Path file `src/vending.db` yang berada di folder yang sama dengan `src/backend.py`. Semua koneksi memakai path ini. |
 | `TIME_FORMAT` | Format waktu `%d-%m-%Y %H:%M` yang dipakai saat menyimpan transaksi dan saat menampilkan waktu di invoice. |
 | `VendingError(code, **data)` | Kelas exception untuk kesalahan aturan bisnis. `code` berisi jenis kesalahan, `data` berisi nilai pendukung (misalnya sisa stok atau saldo). UI menangkap exception ini lalu menyusun pesan untuk pengguna. |
 
@@ -173,8 +208,8 @@ bisa diakses seperti dictionary (`row["name"]`). Pemanggil bertanggung jawab men
 **`init_database()`**
 Membuat empat tabel bila belum ada: `admins`, `products`, `transactions`, dan `settings`,
 lalu melakukan commit dan menutup koneksi. Fungsi ini tidak mengisi data awal apa pun; seluruh
-data seed sudah berada di dalam file `vending.db`. Dipanggil sekali oleh `vending_machine.py`
-sebelum aplikasi berjalan.
+data seed sudah berada di dalam file `src/vending.db`. Dipanggil sekali oleh
+`src/vending_machine.py` sebelum aplikasi berjalan.
 
 **`hash_password(password)`**
 Mengembalikan hash SHA-256 dari `"vending::" + password` dalam bentuk hex. Dipakai saat
