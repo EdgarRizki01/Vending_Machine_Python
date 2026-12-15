@@ -155,7 +155,7 @@ Kode `VendingError` yang mungkin muncul:
 | `insufficient_cash` | `finalize_purchase` | `change` | Kembalian melebihi saldo kas mesin. |
 | `stock_changed` | `finalize_purchase` | `name` | Stok produk berubah dan tidak lagi mencukupi saat transaksi disimpan. |
 
-### Koneksi dan utilitas database
+###1. Koneksi dan utilitas database
 
 **`open_db()`**
 Membuka koneksi SQLite ke `DB_FILE` dengan `row_factory = sqlite3.Row`, sehingga hasil query
@@ -179,14 +179,14 @@ sebagai list `sqlite3.Row`. Koneksi dibuka dan ditutup otomatis.
 Menjalankan perintah `INSERT`, `UPDATE`, atau `DELETE`, lalu commit. Tidak mengembalikan nilai.
 Koneksi selalu ditutup di blok `finally`, termasuk saat query gagal.
 
-### Admin
+###2. Admin
 
 **`check_admin(username, password)`**
 Mencari admin berdasarkan username. Mengembalikan `False` bila username tidak ada, atau
 membandingkan `password_hash` di database dengan `hash_password(password)`. Hasilnya `True`
 hanya jika keduanya sama.
 
-### Produk
+###3. Produk
 
 **`get_products()`**
 Mengembalikan semua produk diurutkan berdasarkan `code`. Dipakai untuk mengisi tabel produk
@@ -211,7 +211,7 @@ Mengubah keempat kolom produk (`code`, `name`, `price`, `stock`) untuk `id` tert
 Menghapus produk berdasarkan `id`. Produk yang sudah masuk keranjang akan otomatis diabaikan
 oleh `cart_items` karena datanya tidak lagi ditemukan.
 
-### Saldo kas mesin
+###4. Saldo kas mesin
 
 **`get_machine_cash()`**
 Membaca nilai `cash` dari tabel `settings` dan mengembalikannya sebagai `int`.
@@ -226,7 +226,7 @@ Menarik uang dari saldo mesin. Melempar `VendingError("invalid_amount")` bila `a
 dan `VendingError("insufficient_balance", cash=...)` bila nominal melebihi saldo. Jika valid,
 saldo dikurangi dan saldo baru dikembalikan sebagai `int`.
 
-### Transaksi
+###5. Transaksi
 
 **`get_transactions()`**
 Mengembalikan seluruh transaksi diurutkan dari yang terbaru (`ORDER BY id DESC`) untuk tabel
@@ -242,7 +242,7 @@ Menyimpan satu transaksi dalam satu koneksi dan satu commit:
 Parameter `items` berupa list pasangan `(produk, jumlah)`, `items_text` berupa ringkasan
 teks untuk riwayat, dan `change` adalah kembalian yang disimpan sebagai `change_amount`.
 
-### Keranjang dan pembayaran
+###6. Keranjang dan pembayaran
 
 **`cart_items(cart)`**
 Mengubah dictionary keranjang `{product_id: jumlah}` menjadi list pasangan
