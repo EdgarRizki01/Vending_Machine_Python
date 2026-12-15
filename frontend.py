@@ -1123,6 +1123,7 @@ class AdminWindow(tk.Toplevel):
         self.transient(app)
         self.protocol("WM_DELETE_WINDOW", self.logout)
         self.current_operation = "create"
+        self.feedback_after = None
 
         shell = tk.Frame(self, bg=BG)
         shell.pack(fill="both", expand=True, padx=1, pady=1)
@@ -1218,7 +1219,7 @@ class AdminWindow(tk.Toplevel):
         title, subtitle = self.TITLES[key]
         self.title_label.configure(text=title)
         self.subtitle_label.configure(text=subtitle)
-        self.feedback.configure(text="")
+        self.set_feedback("")
         for child in self.content_body.winfo_children():
             child.destroy()
 
@@ -1230,6 +1231,29 @@ class AdminWindow(tk.Toplevel):
             "cash": self.build_cash,
         }
         builders[key]()
+
+    def set_feedback(self, text, fg=MUTED, clear_after=None):
+        if self.feedback_after is not None:
+            self.after_cancel(self.feedback_after)
+            self.feedback_after = None
+        if not self.winfo_exists():
+            return
+        self.feedback.configure(text=text, fg=fg)
+        if clear_after:
+            self.feedback_after = self.after(
+                clear_after, lambda: self.clear_feedback(text)
+            )
+
+    def clear_feedback(self, expected=None):
+        self.feedback_after = None
+        if not self.winfo_exists():
+            return
+        if expected is None or self.feedback.cget("text") == expected:
+            self.feedback.configure(text="")
+
+    def after_success(self, message):
+        self.open_operation(self.current_operation)
+        self.set_feedback(message, SUCCESS, clear_after=5000)
 
     def add_field(self, parent, row, column, label, variable):
         tk.Label(
@@ -1320,14 +1344,19 @@ class AdminWindow(tk.Toplevel):
     def save_create(self):
         values, error = self.read_form()
         if error:
-            self.feedback.configure(text=error, fg=DANGER)
+            self.set_feedback(error, DANGER)
             return
         code, name, price, stock = values
         if get_product_by_code(code):
-            self.feedback.configure(text="Kode produk sudah digunakan.", fg=DANGER)
+            self.set_feedback("Kode produk sudah digunakan.", DANGER)
+            return
+        if not ask_confirmation(
+            self, "Konfirmasi", "Apakah kamu akan menambahkan produk ini?"
+        ):
+            self.set_feedback("Penambahan produk dibatalkan.")
             return
         create_product(code, name, price, stock)
-        self.finish_operation(f"Produk '{name}' berhasil ditambahkan.")
+        self.after_success(f"Produk '{name}' berhasil ditambahkan.")
 
     def build_update(self):
         container, table = build_table(self.content_body, PRODUCT_COLUMNS, height=6)
@@ -1351,7 +1380,7 @@ class AdminWindow(tk.Toplevel):
             self.name_var.set(product["name"])
             self.price_var.set(product["price"])
             self.stock_var.set(product["stock"])
-            self.feedback.configure(text=f"Mengubah: {product['name']}", fg=MUTED)
+            self.set_feedback(f"Mengubah: {product['name']}")
 
         table.bind("<ButtonRelease-1>", select_product)
 
@@ -1361,19 +1390,24 @@ class AdminWindow(tk.Toplevel):
 
     def save_update(self):
         if self.editing_id is None:
-            self.feedback.configure(text="Pilih produk pada tabel terlebih dahulu.", fg=DANGER)
+            self.set_feedback("Pilih produk pada tabel terlebih dahulu.", DANGER)
             return
         values, error = self.read_form()
         if error:
-            self.feedback.configure(text=error, fg=DANGER)
+            self.set_feedback(error, DANGER)
             return
         code, name, price, stock = values
         duplicate = get_product_by_code(code)
         if duplicate and duplicate["id"] != self.editing_id:
-            self.feedback.configure(text="Kode produk sudah digunakan.", fg=DANGER)
+            self.set_feedback("Kode produk sudah digunakan.", DANGER)
+            return
+        if not ask_confirmation(
+            self, "Konfirmasi", "Apakah kamu akan mengubah produk ini?"
+        ):
+            self.set_feedback("Perubahan produk dibatalkan.")
             return
         update_product(self.editing_id, code, name, price, stock)
-        self.finish_operation(f"Produk '{name}' berhasil diperbarui.")
+        self.after_success(f"Produk '{name}' berhasil diperbarui.")
 
     def build_delete(self):
         container, table = build_table(self.content_body, PRODUCT_COLUMNS, height=9)
@@ -1383,22 +1417,18 @@ class AdminWindow(tk.Toplevel):
         def delete_selected():
             selection = table.selection()
             if not selection:
-                self.feedback.configure(
-                    text="Pilih produk pada tabel terlebih dahulu.", fg=DANGER
-                )
+                self.set_feedback("Pilih produk pada tabel terlebih dahulu.", DANGER)
                 return
             product = get_product_by_id(int(selection[0]))
             if product is None:
                 return
             if ask_confirmation(
-                self,
-                "Hapus Produk",
-                f"Hapus '{product['name']}' dari mesin?",
-                yes_text="Hapus",
-                no_text="Batal",
+                self, "Konfirmasi", "Apakah kamu akan menghapus produk ini?"
             ):
                 delete_product(product["id"])
-                self.finish_operation(f"Produk '{product['name']}' berhasil dihapus.")
+                self.after_success(f"Produk '{product['name']}' berhasil dihapus.")
+            else:
+                self.set_feedback("Penghapusan produk dibatalkan.")
 
         make_button(
             self.content_body, "Hapus Produk Terpilih", delete_selected, style="danger_solid"
@@ -1525,49 +1555,39 @@ class AdminWindow(tk.Toplevel):
     def save_add_cash(self):
         text = self.cash_var.get().strip()
         if not text.isdigit() or int(text) < 1:
-            self.feedback.configure(text="Masukkan nominal uang yang valid.", fg=DANGER)
+            self.set_feedback("Masukkan nominal uang yang valid.", DANGER)
             return
         amount = int(text)
         add_machine_cash(amount)
         self.cash_var.set("")
         self.refresh_cash_balance()
-        self.feedback.configure(
-            text=f"Uang sisa {rupiah(amount)} berhasil ditambahkan.", fg=SUCCESS
+        self.set_feedback(
+            f"Uang sisa {rupiah(amount)} berhasil ditambahkan.",
+            SUCCESS,
+            clear_after=5000,
         )
 
     def save_withdraw(self):
         text = self.withdraw_var.get().strip()
         if not text.isdigit() or int(text) < 1:
-            self.feedback.configure(text="Masukkan nominal penarikan yang valid.", fg=DANGER)
+            self.set_feedback("Masukkan nominal penarikan yang valid.", DANGER)
             return
         amount = int(text)
         try:
             withdraw_machine_cash(amount)
         except VendingError as error:
-            self.feedback.configure(
-                text=f"Saldo tidak cukup. Tersedia {rupiah(error.data['cash'])}.", fg=DANGER
+            self.set_feedback(
+                f"Saldo tidak cukup. Tersedia {rupiah(error.data['cash'])}.", DANGER
             )
             return
         self.withdraw_var.set("")
         self.refresh_cash_balance()
-        self.feedback.configure(
-            text=f"Tarik tunai {rupiah(amount)} berhasil.", fg=SUCCESS
+        self.set_feedback(
+            f"Tarik tunai {rupiah(amount)} berhasil.", SUCCESS, clear_after=5000
         )
 
     def refresh_cash_balance(self):
         self.cash_balance_label.configure(text=rupiah(get_machine_cash()))
-
-    def finish_operation(self, message):
-        if ask_confirmation(
-            self,
-            "Berhasil",
-            f"{message}\n\nApakah ingin melakukan operasi lagi?",
-            yes_text="Ya",
-            no_text="Tidak",
-        ):
-            self.open_operation(self.current_operation)
-        else:
-            self.logout()
 
     def ask_again(self):
         if ask_confirmation(self, "Selesai", "Apakah ingin melakukan operasi lagi?"):
@@ -1576,6 +1596,14 @@ class AdminWindow(tk.Toplevel):
             self.logout()
 
     def logout(self):
+        if not ask_confirmation(
+            self, "Konfirmasi", "Apakah kamu benar-benar akan logout?"
+        ):
+            self.grab_set()
+            return
+        if self.feedback_after is not None:
+            self.after_cancel(self.feedback_after)
+            self.feedback_after = None
         self.grab_release()
         self.destroy()
         self.app.show_purchase()

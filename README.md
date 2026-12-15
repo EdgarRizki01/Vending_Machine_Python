@@ -81,14 +81,19 @@ Di bagian atas tersedia:
 3. Jika login gagal, muncul pesan dan admin dapat mencoba lagi.
 4. Jika login valid, panel admin tampil sebagai jendela pop-up. Admin memilih operasi:
    tambah produk, ubah produk, hapus produk, riwayat & saldo, atau uang sisa.
-5. Setelah setiap operasi, aplikasi menanyakan apakah ingin melakukan operasi lagi.
-   - **Ya** kembali ke menu admin.
-   - **Tidak** logout.
+5. Saat menyimpan perubahan produk (tambah, ubah, hapus), muncul pop-up **Konfirmasi**
+   berisi pertanyaan seperti "Apakah kamu akan mengubah produk ini?".
+   - **Tidak** → perubahan dibatalkan.
+   - **Ya** → data berubah, lalu tanda berhasil tampil langsung di panel admin selama
+     5 detik (bukan pop-up).
 6. Pada menu **Uang Sisa**, saldo kembalian mesin tampil beserta dua form:
    - **Tambah Uang Sisa** menambah saldo mesin.
    - **Tarik Tunai** mengurangi saldo mesin, dengan validasi nominal dan sisa saldo.
-   Saldo langsung diperbarui di tempat setelah operasi berhasil.
-7. Tombol **Logout** menutup panel admin dan kembali ke tampilan utama.
+   Saldo dan pesan berhasil langsung diperbarui di tempat, pesan berhasil hilang
+   otomatis setelah 5 detik.
+7. Tombol **Logout** meminta konfirmasi "Apakah kamu benar-benar akan logout?";
+   jika **Ya** panel admin ditutup dan kembali ke tampilan utama, jika **Tidak**
+   tetap di panel admin.
 
 ## Struktur Database
 
