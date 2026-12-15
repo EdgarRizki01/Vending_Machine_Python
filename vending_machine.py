@@ -1,9 +1,9 @@
-from backend import init_database
+from backend import siapkan_database
 from ui import VendingApp
 
 
 def main():
-    init_database()
+    siapkan_database()
     app = VendingApp()
     app.mainloop()
 

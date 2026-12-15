@@ -3,22 +3,22 @@ from tkinter import font as tkfont
 from tkinter import ttk
 
 from backend import (
-    VendingError,
-    add_machine_cash,
-    add_to_cart,
-    cart_items,
-    cart_total,
-    check_admin,
-    create_product,
-    delete_product,
-    finalize_purchase,
-    get_machine_cash,
-    get_product_by_code,
-    get_product_by_id,
-    get_products,
-    get_transactions,
-    update_product,
-    withdraw_machine_cash,
+    KesalahanMesin,
+    tambah_saldo_mesin,
+    tambah_ke_keranjang,
+    ambil_barang_keranjang,
+    hitung_total,
+    periksa_admin,
+    tambah_produk,
+    hapus_produk,
+    selesaikan_pembelian,
+    ambil_saldo_mesin,
+    ambil_produk_berdasarkan_kode,
+    ambil_produk_berdasarkan_id,
+    ambil_produk,
+    ambil_riwayat_transaksi,
+    ubah_produk,
+    tarik_saldo_mesin,
 )
 
 APP_NAME = "Vending Machine"
@@ -136,7 +136,7 @@ def build_topbar(parent, title, back_command=None):
 def create_cash_chip(parent):
     return tk.Label(
         parent,
-        text=f"Saldo kas mesin  {rupiah(get_machine_cash())}",
+        text=f"Saldo kas mesin  {rupiah(ambil_saldo_mesin())}",
         bg=SOFT,
         fg=MUTED,
         font=ui_font(10, "bold"),
@@ -394,7 +394,7 @@ class PurchaseFrame(tk.Frame):
             products_inner, PRODUCT_COLUMNS, height=8
         )
         table_container.pack(fill="both", expand=True)
-        fill_product_table(self.product_table, get_products())
+        fill_product_table(self.product_table, ambil_produk())
         self.product_table.bind("<ButtonRelease-1>", self.on_table_click)
 
         cart_card = make_card(left)
@@ -514,7 +514,7 @@ class PurchaseFrame(tk.Frame):
         if not self.typed:
             self.set_status("Masukkan kode produk terlebih dahulu.", "error")
             return
-        product = get_product_by_code(self.typed)
+        product = ambil_produk_berdasarkan_kode(self.typed)
         self.typed = ""
         if product is None:
             self.set_status("Kode produk tidak ditemukan.", "error")
@@ -537,9 +537,9 @@ class PurchaseFrame(tk.Frame):
         self.typed = ""
 
         try:
-            add_to_cart(self.app.cart, product, quantity)
-        except VendingError as error:
-            if error.code == "invalid_quantity":
+            tambah_ke_keranjang(self.app.cart, product, quantity)
+        except KesalahanMesin as error:
+            if error.code == "jumlah_tidak_valid":
                 self.set_status("Jumlah minimal 1.", "error")
             else:
                 self.set_status(
@@ -559,7 +559,7 @@ class PurchaseFrame(tk.Frame):
         row = self.product_table.identify_row(event.y)
         if not row:
             return
-        product = get_product_by_id(int(row))
+        product = ambil_produk_berdasarkan_id(int(row))
         if product is None:
             return
         self.product_table.selection_set(row)
@@ -584,7 +584,7 @@ class PurchaseFrame(tk.Frame):
         for child in self.cart_items.winfo_children():
             child.destroy()
 
-        items = cart_items(self.app.cart)
+        items = ambil_barang_keranjang(self.app.cart)
         if not items:
             tk.Label(
                 self.cart_items,
@@ -613,7 +613,7 @@ class PurchaseFrame(tk.Frame):
                     font=ui_font(10, "bold"),
                 ).pack(side="right")
 
-        self.total_label.configure(text=rupiah(cart_total(items)))
+        self.total_label.configure(text=rupiah(hitung_total(items)))
 
     def clear_cart(self):
         self.app.cart = {}
@@ -635,8 +635,8 @@ class PaymentFrame(tk.Frame):
     def __init__(self, parent, app):
         super().__init__(parent, bg=BG)
         self.app = app
-        self.items = cart_items(app.cart)
-        self.total = cart_total(self.items)
+        self.items = ambil_barang_keranjang(app.cart)
+        self.total = hitung_total(self.items)
         self.typed = ""
 
         topbar = build_topbar(
@@ -834,8 +834,8 @@ class PaymentFrame(tk.Frame):
             return
 
         try:
-            order = finalize_purchase(self.app.cart, int(self.typed))
-        except VendingError as error:
+            order = selesaikan_pembelian(self.app.cart, int(self.typed))
+        except KesalahanMesin as error:
             self.handle_error(error)
             return
 
@@ -844,7 +844,7 @@ class PaymentFrame(tk.Frame):
         self.app.show_finish()
 
     def handle_error(self, error):
-        if error.code == "underpaid":
+        if error.code == "uang_kurang":
             self.set_status(
                 f"Uang kurang {rupiah(error.data['missing'])}. Silakan tambah.", "error"
             )
@@ -852,14 +852,14 @@ class PaymentFrame(tk.Frame):
             self.refresh_display()
             return
 
-        if error.code == "insufficient_cash":
+        if error.code == "uang_kembalian_tidak_cukup":
             show_info(
                 self,
                 "Saldo Kas Tidak Cukup",
                 "Mesin tidak memiliki cukup uang kembalian.\n\n"
                 "Gunakan uang yang lebih kecil atau beli produk yang lebih banyak.",
             )
-        elif error.code == "stock_changed":
+        elif error.code == "stok_berubah":
             show_info(
                 self,
                 "Stok Berubah",
@@ -1070,7 +1070,7 @@ class AdminLoginDialog(tk.Toplevel):
         if not username or not password:
             self.error_label.configure(text="Username dan password wajib diisi.")
             return
-        if check_admin(username, password):
+        if periksa_admin(username, password):
             self.app.admin_username = username
             self.grab_release()
             self.destroy()
@@ -1307,16 +1307,16 @@ class AdminWindow(tk.Toplevel):
             self.feedback.configure(text=error, fg=DANGER)
             return
         code, name, price, stock = values
-        if get_product_by_code(code):
+        if ambil_produk_berdasarkan_kode(code):
             self.feedback.configure(text="Kode produk sudah digunakan.", fg=DANGER)
             return
-        create_product(code, name, price, stock)
+        tambah_produk(code, name, price, stock)
         self.finish_operation(f"Produk '{name}' berhasil ditambahkan.")
 
     def build_update(self):
         container, table = build_table(self.content_body, PRODUCT_COLUMNS, height=6)
         container.pack(fill="x")
-        fill_product_table(table, get_products())
+        fill_product_table(table, ambil_produk())
         self.editing_id = None
 
         form = self.create_form(self.content_body)
@@ -1326,7 +1326,7 @@ class AdminWindow(tk.Toplevel):
             row = table.identify_row(event.y)
             if not row:
                 return
-            product = get_product_by_id(int(row))
+            product = ambil_produk_berdasarkan_id(int(row))
             if product is None:
                 return
             table.selection_set(row)
@@ -1352,17 +1352,17 @@ class AdminWindow(tk.Toplevel):
             self.feedback.configure(text=error, fg=DANGER)
             return
         code, name, price, stock = values
-        duplicate = get_product_by_code(code)
+        duplicate = ambil_produk_berdasarkan_kode(code)
         if duplicate and duplicate["id"] != self.editing_id:
             self.feedback.configure(text="Kode produk sudah digunakan.", fg=DANGER)
             return
-        update_product(self.editing_id, code, name, price, stock)
+        ubah_produk(self.editing_id, code, name, price, stock)
         self.finish_operation(f"Produk '{name}' berhasil diperbarui.")
 
     def build_delete(self):
         container, table = build_table(self.content_body, PRODUCT_COLUMNS, height=9)
         container.pack(fill="x")
-        fill_product_table(table, get_products())
+        fill_product_table(table, ambil_produk())
 
         def delete_selected():
             selection = table.selection()
@@ -1371,7 +1371,7 @@ class AdminWindow(tk.Toplevel):
                     text="Pilih produk pada tabel terlebih dahulu.", fg=DANGER
                 )
                 return
-            product = get_product_by_id(int(selection[0]))
+            product = ambil_produk_berdasarkan_id(int(selection[0]))
             if product is None:
                 return
             if ask_confirmation(
@@ -1381,7 +1381,7 @@ class AdminWindow(tk.Toplevel):
                 yes_text="Hapus",
                 no_text="Batal",
             ):
-                delete_product(product["id"])
+                hapus_produk(product["id"])
                 self.finish_operation(f"Produk '{product['name']}' berhasil dihapus.")
 
         make_button(
@@ -1400,13 +1400,13 @@ class AdminWindow(tk.Toplevel):
         ).pack(anchor="w", padx=16, pady=(12, 0))
         tk.Label(
             cash_box,
-            text=rupiah(get_machine_cash()),
+            text=rupiah(ambil_saldo_mesin()),
             bg=SOFT,
             fg=INK,
             font=ui_font(19, "bold"),
         ).pack(anchor="w", padx=16, pady=(0, 12))
 
-        transactions = get_transactions()
+        transactions = ambil_riwayat_transaksi()
         container, table = build_table(self.content_body, HISTORY_COLUMNS, height=8)
         container.pack(fill="both", expand=True)
         fill_history_table(table, transactions)
@@ -1434,7 +1434,7 @@ class AdminWindow(tk.Toplevel):
         ).pack(anchor="w", padx=24, pady=(18, 0))
         self.cash_balance_label = tk.Label(
             box,
-            text=rupiah(get_machine_cash()),
+            text=rupiah(ambil_saldo_mesin()),
             bg=SOFT,
             fg=INK,
             font=ui_font(30, "bold"),
@@ -1512,7 +1512,7 @@ class AdminWindow(tk.Toplevel):
             self.feedback.configure(text="Masukkan nominal uang yang valid.", fg=DANGER)
             return
         amount = int(text)
-        add_machine_cash(amount)
+        tambah_saldo_mesin(amount)
         self.cash_var.set("")
         self.refresh_cash_balance()
         self.feedback.configure(
@@ -1526,8 +1526,8 @@ class AdminWindow(tk.Toplevel):
             return
         amount = int(text)
         try:
-            withdraw_machine_cash(amount)
-        except VendingError as error:
+            tarik_saldo_mesin(amount)
+        except KesalahanMesin as error:
             self.feedback.configure(
                 text=f"Saldo tidak cukup. Tersedia {rupiah(error.data['cash'])}.", fg=DANGER
             )
@@ -1539,7 +1539,7 @@ class AdminWindow(tk.Toplevel):
         )
 
     def refresh_cash_balance(self):
-        self.cash_balance_label.configure(text=rupiah(get_machine_cash()))
+        self.cash_balance_label.configure(text=rupiah(ambil_saldo_mesin()))
 
     def finish_operation(self, message):
         if ask_confirmation(
