@@ -20,6 +20,7 @@ from backend import (
     get_products,
     get_transactions,
     update_product,
+    withdraw_machine_cash,
 )
 
 APP_NAME = "Vending Machine"
@@ -1081,7 +1082,7 @@ class AdminWindow(tk.Toplevel):
         "update": ("Ubah Produk", "Pilih produk pada tabel, ubah datanya, lalu simpan."),
         "delete": ("Hapus Produk", "Pilih produk yang ingin dihapus dari mesin."),
         "read": ("Riwayat & Saldo", "Histori transaksi di database dan saldo kas terkini."),
-        "cash": ("Uang Sisa", "Saldo kembalian mesin dan tambah uang sisa."),
+        "cash": ("Uang Sisa", "Saldo kembalian mesin, tambah uang, dan tarik tunai."),
     }
 
     def __init__(self, app):
@@ -1434,20 +1435,30 @@ class AdminWindow(tk.Toplevel):
             font=ui_font(9),
         ).pack(anchor="w", padx=24, pady=(0, 18))
 
+        self.cash_form(
+            "TAMBAH UANG SISA (RP)", "Tambah Uang", "primary", "cash_var", self.save_add_cash
+        ).focus_set()
+        self.cash_form(
+            "TARIK TUNAI (RP)", "Tarik Tunai", "danger_solid", "withdraw_var", self.save_withdraw
+        )
+
+    def cash_form(self, label, action_text, style, variable_name, command):
         form = tk.Frame(self.content_body, bg=CARD)
-        form.pack(fill="x")
+        form.pack(fill="x", pady=(0, 14))
         tk.Label(
             form,
-            text="TAMBAH UANG SISA (RP)",
+            text=label,
             bg=CARD,
             fg=MUTED,
             font=ui_font(8, "bold"),
         ).pack(anchor="w", pady=(0, 4))
 
-        self.cash_var = tk.StringVar()
+        variable = tk.StringVar()
+        setattr(self, variable_name, variable)
+
         entry = tk.Entry(
             form,
-            textvariable=self.cash_var,
+            textvariable=variable,
             font=ui_font(11),
             bg=SOFT,
             fg=INK,
@@ -1457,16 +1468,15 @@ class AdminWindow(tk.Toplevel):
             highlightcolor=ACCENT,
             insertbackground=INK,
         )
-        entry.pack(fill="x", ipady=7, pady=(0, 10))
-        entry.focus_set()
+        entry.pack(fill="x", ipady=7, pady=(0, 8))
 
         quick = tk.Frame(form, bg=CARD)
-        quick.pack(fill="x", pady=(0, 14))
+        quick.pack(fill="x", pady=(0, 10))
         for index, amount in enumerate((10000, 20000, 50000, 100000)):
             button = make_button(
                 quick,
                 rupiah(amount),
-                lambda value=amount: self.cash_var.set(str(value)),
+                lambda value=amount: variable.set(str(value)),
                 style="light",
                 font=ui_font(9, "bold"),
             )
@@ -1480,9 +1490,8 @@ class AdminWindow(tk.Toplevel):
         for column in range(4):
             quick.columnconfigure(column, weight=1)
 
-        make_button(form, "Tambah Uang", self.save_add_cash, style="primary").pack(
-            anchor="w"
-        )
+        make_button(form, action_text, command, style=style).pack(anchor="w")
+        return entry
 
     def save_add_cash(self):
         text = self.cash_var.get().strip()
@@ -1492,10 +1501,32 @@ class AdminWindow(tk.Toplevel):
         amount = int(text)
         add_machine_cash(amount)
         self.cash_var.set("")
-        self.cash_balance_label.configure(text=rupiah(get_machine_cash()))
+        self.refresh_cash_balance()
         self.feedback.configure(
             text=f"Uang sisa {rupiah(amount)} berhasil ditambahkan.", fg=SUCCESS
         )
+
+    def save_withdraw(self):
+        text = self.withdraw_var.get().strip()
+        if not text.isdigit() or int(text) < 1:
+            self.feedback.configure(text="Masukkan nominal penarikan yang valid.", fg=DANGER)
+            return
+        amount = int(text)
+        try:
+            withdraw_machine_cash(amount)
+        except VendingError as error:
+            self.feedback.configure(
+                text=f"Saldo tidak cukup. Tersedia {rupiah(error.data['cash'])}.", fg=DANGER
+            )
+            return
+        self.withdraw_var.set("")
+        self.refresh_cash_balance()
+        self.feedback.configure(
+            text=f"Tarik tunai {rupiah(amount)} berhasil.", fg=SUCCESS
+        )
+
+    def refresh_cash_balance(self):
+        self.cash_balance_label.configure(text=rupiah(get_machine_cash()))
 
     def finish_operation(self, message):
         if ask_confirmation(

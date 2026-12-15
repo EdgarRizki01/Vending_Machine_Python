@@ -6,17 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 DB_FILE = Path(__file__).with_name("vending.db")
-DEFAULT_CASH = 200_000
 TIME_FORMAT = "%d-%m-%Y %H:%M"
-
-SEED_PRODUCTS = (
-    ("01", "Aqua 600ml", 3000, 12),
-    ("02", "Teh Botol", 5000, 10),
-    ("03", "Kopi Susu", 4000, 8),
-    ("04", "Chitato", 10000, 6),
-    ("05", "Oreo", 8000, 9),
-    ("06", "Indomie", 12000, 5),
-)
 
 
 class VendingError(Exception):
@@ -65,20 +55,6 @@ def init_database():
             );
             """
         )
-        if connection.execute("SELECT COUNT(*) FROM products").fetchone()[0] == 0:
-            connection.executemany(
-                "INSERT INTO products (code, name, price, stock) VALUES (?, ?, ?, ?)",
-                SEED_PRODUCTS,
-            )
-        if not connection.execute("SELECT 1 FROM settings WHERE key = 'cash'").fetchone():
-            connection.execute(
-                "INSERT INTO settings (key, value) VALUES ('cash', ?)", (str(DEFAULT_CASH),)
-            )
-        if not connection.execute("SELECT 1 FROM admins WHERE username = 'admin'").fetchone():
-            connection.execute(
-                "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
-                ("admin", hash_password("admin123")),
-            )
         connection.commit()
     finally:
         connection.close()
@@ -146,14 +122,30 @@ def delete_product(product_id):
 
 def get_machine_cash():
     row = query_all("SELECT value FROM settings WHERE key = 'cash'")
-    return int(row[0]["value"]) if row else DEFAULT_CASH
+    return int(row[0]["value"]) if row else 0
 
 
 def add_machine_cash(amount):
     execute(
-        "UPDATE settings SET value = CAST(value AS INTEGER) + ? WHERE key = 'cash'",
+        "INSERT INTO settings (key, value) VALUES ('cash', ?)"
+        " ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + CAST(excluded.value AS INTEGER)",
+        (str(amount),),
+    )
+
+
+def withdraw_machine_cash(amount):
+    if amount < 1:
+        raise VendingError("invalid_amount")
+
+    cash = get_machine_cash()
+    if amount > cash:
+        raise VendingError("insufficient_balance", cash=cash)
+
+    execute(
+        "UPDATE settings SET value = CAST(value AS INTEGER) - ? WHERE key = 'cash'",
         (amount,),
     )
+    return cash - amount
 
 
 def get_transactions():

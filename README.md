@@ -13,7 +13,7 @@ Tampilan mengacu pada `image.png`.
 - **Login admin** lewat pop-up dengan pesan kegagalan.
 - **Pengelolaan produk**: tambah, ubah, dan hapus produk.
 - **Riwayat & saldo**: daftar transaksi tersimpan beserta saldo kas mesin saat ini.
-- **Uang sisa**: melihat saldo kembalian mesin sekaligus menambahkannya lewat panel admin.
+- **Uang sisa**: melihat saldo kembalian mesin, menambah uang, dan tarik tunai lewat panel admin.
 - Data produk, transaksi, akun admin, dan saldo kas disimpan di database SQLite.
 
 ## Menjalankan
@@ -31,8 +31,10 @@ Jika `tkinter` belum tersedia di Linux:
 sudo apt install python3-tk
 ```
 
-Database `vending.db` dibuat otomatis saat aplikasi pertama kali dijalankan,
-beserta contoh produk dan saldo kas awal.
+Database `vending.db` disertakan bersama proyek dan sudah berisi 6 produk contoh,
+akun admin, serta saldo kas awal. Data produk hanya tersimpan di file SQLite tersebut,
+tidak ditulis di dalam kode program. Jika file database dihapus, aplikasi tetap berjalan
+dengan tabel kosong dan produk dapat ditambahkan lewat panel admin.
 
 ## Akun Admin
 
@@ -78,8 +80,10 @@ Di bagian atas tersedia:
 5. Setelah setiap operasi, aplikasi menanyakan apakah ingin melakukan operasi lagi.
    - **Ya** kembali ke menu admin.
    - **Tidak** logout.
-6. Pada menu **Uang Sisa**, saldo kembalian mesin tampil beserta form untuk menambahkannya.
-   Saldo langsung diperbarui di tempat setelah uang ditambahkan.
+6. Pada menu **Uang Sisa**, saldo kembalian mesin tampil beserta dua form:
+   - **Tambah Uang Sisa** menambah saldo mesin.
+   - **Tarik Tunai** mengurangi saldo mesin, dengan validasi nominal dan sisa saldo.
+   Saldo langsung diperbarui di tempat setelah operasi berhasil.
 7. Tombol **Logout** menutup panel admin dan kembali ke tampilan utama.
 
 ## Struktur Database
@@ -94,6 +98,10 @@ Di bagian atas tersedia:
 Saldo kas awal adalah **Rp 200.000**. Setiap transaksi menambah saldo kas sebesar total belanja
 (uang masuk dikurangi kembalian yang keluar).
 
+Data awal (6 produk contoh, akun admin, saldo kas) sudah tersimpan langsung di dalam file
+`vending.db`. Aplikasi hanya membuat tabel jika belum ada dan tidak menanam data awal apa pun
+di kode, sehingga seluruh isi katalog dan saldo dikelola lewat database dan panel admin.
+
 ## Struktur Proyek
 
 ```
@@ -101,8 +109,8 @@ vending-machine/
 ├── vending_machine.py   # titik masuk aplikasi (main)
 ├── backend.py           # database SQLite + logika bisnis (tanpa tkinter)
 ├── ui.py                # seluruh tampilan Tkinter
-├── README.md            # dokumentasi ini
-└── vending.db           # dibuat otomatis saat aplikasi dijalankan
+├── vending.db           # database siap pakai (berisi produk, admin, saldo kas)
+└── README.md            # dokumentasi ini
 ```
 
 Pemisahan lapisan:
@@ -114,7 +122,9 @@ Pemisahan lapisan:
   `insufficient_cash`, dan UI yang menerjemahkannya menjadi pesan.
 - `vending_machine.py` menyiapkan database lalu menjalankan aplikasi.
 
-Untuk mengulang dari data awal, hapus `vending.db` lalu jalankan aplikasi kembali.
+Untuk mengulang dari data awal, cadangkan file `vending.db` lebih dulu lalu salin kembali
+saat ingin mereset isi database. Jika file itu dihapus, aplikasi tetap berjalan dengan
+tabel kosong dan produk harus ditambahkan lewat panel admin.
 
 ## Catatan
 
