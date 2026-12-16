@@ -148,6 +148,11 @@ def get_transactions():
     return query_all("SELECT * FROM transactions ORDER BY id DESC")
 
 
+def get_gross_profit():
+    row = query_all("SELECT COALESCE(SUM(total), 0) AS total FROM transactions")
+    return int(row[0]["total"])
+
+
 def cart_items(cart):
     items = []
     for product_id, quantity in cart.items():

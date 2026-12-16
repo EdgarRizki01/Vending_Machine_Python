@@ -14,7 +14,8 @@ Aplikasi mengikuti alur pada `flowchart algoritma.json` dan tampilan mengacu pad
   **Beli Lagi** dan **Keluar**.
 - **Login admin** lewat pop-up dengan pesan kegagalan.
 - **Pengelolaan produk**: tambah, ubah, dan hapus produk.
-- **Riwayat & saldo**: daftar transaksi tersimpan beserta saldo kas mesin saat ini.
+- **Riwayat & saldo**: daftar transaksi tersimpan, saldo kas mesin saat ini, dan
+  **total keuntungan kotor** dari seluruh transaksi.
 - **Uang sisa**: melihat saldo kembalian mesin, menambah uang, dan tarik tunai lewat panel admin.
 - Data produk, transaksi, akun admin, dan saldo kas disimpan di database SQLite.
 - **Kelola user admin** lewat skrip mandiri `admin-tool/add_user.py`: user default,
@@ -277,6 +278,12 @@ saldo dikurangi dan saldo baru dikembalikan sebagai `int`.
 Mengembalikan seluruh transaksi diurutkan dari yang terbaru (`ORDER BY id DESC`) untuk tabel
 riwayat di panel admin.
 
+**`get_gross_profit()`**
+Menjumlahkan kolom `total` dari seluruh baris `transactions` dan mengembalikannya sebagai `int`.
+Dipakai untuk menampilkan **total keuntungan kotor** di menu Riwayat & Saldo. Jika belum ada
+transaksi, hasilnya `0`. Nilai ini berbeda dari saldo kas karena saldo kas dapat berubah
+lewat tambah uang sisa atau tarik tunai admin.
+
 **`save_purchase(items, items_text, total, paid, change)`**
 Menyimpan satu transaksi dalam satu koneksi dan satu commit:
 
@@ -339,8 +346,8 @@ frontend.PurchaseFrame    → add_to_cart / cart_items / cart_total
 frontend.PaymentFrame     → finalize_purchase
 finalize_purchase         → cart_items → cart_total → get_machine_cash → save_purchase
 frontend.AdminWindow      → get_products / create_product / update_product / delete_product
-                            get_transactions / get_machine_cash / add_machine_cash
-                            withdraw_machine_cash
+                            get_transactions / get_gross_profit / get_machine_cash
+                            add_machine_cash / withdraw_machine_cash
 ```
 
 ## Catatan

@@ -12,6 +12,7 @@ from backend import (
     create_product,
     delete_product,
     finalize_purchase,
+    get_gross_profit,
     get_machine_cash,
     get_product_by_code,
     get_product_by_id,
@@ -1435,22 +1436,50 @@ class AdminWindow(tk.Toplevel):
         ).pack(anchor="w", pady=(16, 0))
 
     def build_read(self):
-        cash_box = tk.Frame(self.content_body, bg=SOFT)
-        cash_box.pack(fill="x", pady=(0, 16))
-        tk.Label(
-            cash_box,
-            text="SALDO KAS MESIN SAAT INI",
-            bg=SOFT,
-            fg=MUTED,
-            font=ui_font(8, "bold"),
-        ).pack(anchor="w", padx=16, pady=(12, 0))
-        tk.Label(
-            cash_box,
-            text=rupiah(get_machine_cash()),
-            bg=SOFT,
-            fg=INK,
-            font=ui_font(19, "bold"),
-        ).pack(anchor="w", padx=16, pady=(0, 12))
+        stats = (
+            (
+                "SALDO KAS MESIN SAAT INI",
+                rupiah(get_machine_cash()),
+                "Saldo untuk kembalian pembeli.",
+            ),
+            (
+                "TOTAL KEUNTUNGAN KOTOR",
+                rupiah(get_gross_profit()),
+                "Jumlah seluruh total transaksi.",
+            ),
+        )
+        summary = tk.Frame(self.content_body, bg=CARD)
+        summary.pack(fill="x", pady=(0, 16))
+        for index, (label, value, note) in enumerate(stats):
+            summary.columnconfigure(index, weight=1)
+            box = tk.Frame(summary, bg=SOFT)
+            box.grid(
+                row=0,
+                column=index,
+                sticky="nsew",
+                padx=(0 if index == 0 else 8, 0),
+            )
+            tk.Label(
+                box,
+                text=label,
+                bg=SOFT,
+                fg=MUTED,
+                font=ui_font(8, "bold"),
+            ).pack(anchor="w", padx=16, pady=(12, 0))
+            tk.Label(
+                box,
+                text=value,
+                bg=SOFT,
+                fg=INK,
+                font=ui_font(19, "bold"),
+            ).pack(anchor="w", padx=16, pady=(0, 2))
+            tk.Label(
+                box,
+                text=note,
+                bg=SOFT,
+                fg=MUTED,
+                font=ui_font(8),
+            ).pack(anchor="w", padx=16, pady=(0, 12))
 
         transactions = get_transactions()
         container, table = build_table(self.content_body, HISTORY_COLUMNS, height=8)
