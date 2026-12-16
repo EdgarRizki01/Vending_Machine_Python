@@ -1,4 +1,3 @@
-import hashlib
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -56,10 +55,6 @@ def init_database():
         connection.close()
 
 
-def hash_password(password):
-    return hashlib.sha256(("vending::" + password).encode("utf-8")).hexdigest()
-
-
 def query_all(sql, params=()):
     connection = open_db()
     try:
@@ -77,13 +72,6 @@ def execute(sql, params=()):
         connection.close()
 
 
-def check_admin(username, password):
-    admin = query_all("SELECT * FROM admins WHERE username = ?", (username,))
-    if not admin:
-        return False
-    return admin[0]["password_hash"] == hash_password(password)
-
-
 def get_products():
     return query_all("SELECT * FROM products ORDER BY code")
 
@@ -98,59 +86,9 @@ def get_product_by_code(code):
     return product[0] if product else None
 
 
-def create_product(code, name, price, stock):
-    execute(
-        "INSERT INTO products (code, name, price, stock) VALUES (?, ?, ?, ?)",
-        (code, name, price, stock),
-    )
-
-
-def update_product(product_id, code, name, price, stock):
-    execute(
-        "UPDATE products SET code = ?, name = ?, price = ?, stock = ? WHERE id = ?",
-        (code, name, price, stock, product_id),
-    )
-
-
-def delete_product(product_id):
-    execute("DELETE FROM products WHERE id = ?", (product_id,))
-
-
 def get_machine_cash():
     row = query_all("SELECT value FROM total_cash WHERE key = 'cash'")
     return int(row[0]["value"]) if row else 0
-
-
-def add_machine_cash(amount):
-    execute(
-        "INSERT INTO total_cash (key, value) VALUES ('cash', ?)"
-        " ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + CAST(excluded.value AS INTEGER)",
-        (str(amount),),
-    )
-
-
-def withdraw_machine_cash(amount):
-    if amount < 1:
-        raise VendingError("invalid_amount")
-
-    cash = get_machine_cash()
-    if amount > cash:
-        raise VendingError("insufficient_balance", cash=cash)
-
-    execute(
-        "UPDATE total_cash SET value = CAST(value AS INTEGER) - ? WHERE key = 'cash'",
-        (amount,),
-    )
-    return cash - amount
-
-
-def get_transactions():
-    return query_all("SELECT * FROM transactions ORDER BY id DESC")
-
-
-def get_gross_profit():
-    row = query_all("SELECT COALESCE(SUM(total), 0) AS total FROM transactions")
-    return int(row[0]["total"])
 
 
 def cart_items(cart):
@@ -164,7 +102,6 @@ def cart_items(cart):
 
 def cart_total(items):
     return sum(product["price"] * quantity for product, quantity in items)
-
 
 def add_to_cart(cart, product, quantity):
     if quantity < 1:
@@ -201,7 +138,6 @@ def save_purchase(items, items_text, total, paid, change):
         connection.commit()
     finally:
         connection.close()
-
 
 def finalize_purchase(cart, paid):
     items = cart_items(cart)

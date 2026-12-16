@@ -2,24 +2,26 @@ import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
 
-from backend import (
-    VendingError,
+from admin_backend import (
     add_machine_cash,
-    add_to_cart,
-    cart_items,
-    cart_total,
     check_admin,
     create_product,
     delete_product,
-    finalize_purchase,
     get_gross_profit,
+    get_transactions,
+    update_product,
+    withdraw_machine_cash,
+)
+from backend import (
+    VendingError,
+    add_to_cart,
+    cart_items,
+    cart_total,
+    finalize_purchase,
     get_machine_cash,
     get_product_by_code,
     get_product_by_id,
     get_products,
-    get_transactions,
-    update_product,
-    withdraw_machine_cash,
 )
 
 APP_NAME = "Vending Machine"

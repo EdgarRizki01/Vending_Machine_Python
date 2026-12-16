@@ -144,7 +144,8 @@ di kode, sehingga seluruh isi katalog dan saldo dikelola lewat database dan pane
 vending-machine/
 ├── src/
 │   ├── vending_machine.py   # titik masuk aplikasi (main)
-│   ├── backend.py           # database SQLite + logika bisnis (tanpa tkinter)
+│   ├── backend.py           # database SQLite + logika pembelian (tanpa tkinter)
+│   ├── admin_backend.py     # logika panel admin (tanpa tkinter)
 │   ├── frontend.py          # seluruh tampilan Tkinter
 │   └── vending.db           # database siap pakai (berisi produk, admin, saldo kas)
 ├── admin-tool/
@@ -157,11 +158,16 @@ vending-machine/
 
 Pemisahan lapisan dan folder:
 
-- `src/backend.py` menangani koneksi SQLite, data produk, transaksi, saldo kas, serta aturan
-  bisnis (validasi stok, uang kurang, kecukupan kembalian). Modul ini tidak mengimpor `tkinter`.
+- `src/backend.py` menangani koneksi SQLite, pembacaan produk, keranjang, pembayaran,
+  penyimpanan transaksi, pembacaan saldo kas, serta aturan bisnis pembelian (validasi stok,
+  uang kurang, kecukupan kembalian). Modul ini tidak mengimpor `tkinter`.
+- `src/admin_backend.py` menangani kebutuhan panel admin: login, tambah/ubah/hapus produk,
+  riwayat transaksi, total keuntungan kotor, serta tambah/tarik saldo kas. Modul ini memakai
+  helper koneksi dan `VendingError` dari `src/backend.py` agar path database tetap satu.
 - `src/frontend.py` hanya menangani tampilan dan interaksi, lalu memanggil fungsi dari
-  `src/backend.py`. Kesalahan bisnis dikirim sebagai `VendingError` dengan kode seperti
-  `underpaid` atau `insufficient_cash`, dan UI yang menerjemahkannya menjadi pesan.
+  `src/backend.py` untuk alur pembelian dan `src/admin_backend.py` untuk panel admin.
+  Kesalahan bisnis dikirim sebagai `VendingError` dengan kode seperti `underpaid` atau
+  `insufficient_cash`, dan UI yang menerjemahkannya menjadi pesan.
 - `src/vending_machine.py` menyiapkan database lalu menjalankan aplikasi. Jalankan dengan
   `python3 src/vending_machine.py` dari folder `vending-machine`.
 - `admin-tool/add_user.py` adalah alat terpisah untuk menambah atau mengganti user admin
@@ -175,31 +181,41 @@ saat ingin mereset isi database. Jika file itu dihapus, aplikasi tetap berjalan 
 tabel kosong; buat ulang user admin lewat `admin-tool/add_user.py`, lalu tambahkan produk
 lewat panel admin.
 
-## Referensi Fungsi `src/backend.py`
+## Referensi Fungsi Backend
 
-Modul `src/backend.py` tidak mengimpor `tkinter`. Semua fungsi di bawah dapat dipanggil langsung
-dari skrip Python lain, misalnya untuk pengujian.
+Backend aplikasi terbagi menjadi dua modul. Keduanya tidak mengimpor `tkinter` dan dapat
+dipanggil langsung dari skrip Python lain, misalnya untuk pengujian.
+
+- `src/backend.py`: koneksi database, pembacaan produk, keranjang, pembayaran, penyimpanan
+  transaksi, dan pembacaan saldo kas.
+- `src/admin_backend.py`: autentikasi admin, penulisan produk, riwayat, keuntungan kotor,
+  serta tambah/tarik saldo kas. Modul ini mengimpor `VendingError`, `query_all`, `execute`,
+  dan `get_machine_cash` dari `src/backend.py`.
 
 ### Konstanta dan kelas
 
-| Nama | Keterangan |
-| ---- | ---------- |
-| `DB_FILE` | Path file `src/vending.db` yang berada di folder yang sama dengan `src/backend.py`. Semua koneksi memakai path ini. |
-| `TIME_FORMAT` | Format waktu `%d-%m-%Y %H:%M` yang dipakai saat menyimpan transaksi dan saat menampilkan waktu di invoice. |
-| `VendingError(code, **data)` | Kelas exception untuk kesalahan aturan bisnis. `code` berisi jenis kesalahan, `data` berisi nilai pendukung (misalnya sisa stok atau saldo). UI menangkap exception ini lalu menyusun pesan untuk pengguna. |
+| Nama | Modul | Keterangan |
+| ---- | ----- | ---------- |
+| `DB_FILE` | `backend.py` | Path file `src/vending.db` yang berada di folder yang sama dengan `src/backend.py`. Semua koneksi memakai path ini. |
+| `TIME_FORMAT` | `backend.py` | Format waktu `%d-%m-%Y %H:%M` yang dipakai saat menyimpan transaksi dan saat menampilkan waktu di invoice. |
+| `VendingError(code, **data)` | `backend.py` | Kelas exception untuk kesalahan aturan bisnis. `code` berisi jenis kesalahan, `data` berisi nilai pendukung (misalnya sisa stok atau saldo). UI menangkap exception ini lalu menyusun pesan untuk pengguna. |
 
 Kode `VendingError` yang mungkin muncul:
 
-| Kode | Muncul dari | Data | Arti |
-| ---- | ----------- | ---- | ---- |
-| `invalid_quantity` | `add_to_cart` | — | Jumlah yang dimasukkan kurang dari 1. |
-| `insufficient_stock` | `add_to_cart` | `available`, `name` | Jumlah melebihi sisa stok yang bisa dibeli. |
-| `invalid_amount` | `withdraw_machine_cash` | — | Nominal tarik tunai kurang dari 1. |
-| `insufficient_balance` | `withdraw_machine_cash` | `cash` | Nominal tarik tunai melebihi saldo mesin. |
-| `empty_cart` | `finalize_purchase` | — | Keranjang kosong atau seluruh produknya sudah tidak ada. |
-| `underpaid` | `finalize_purchase` | `missing` | Uang yang dibayar kurang dari total belanja. |
-| `insufficient_cash` | `finalize_purchase` | `change` | Kembalian melebihi saldo kas mesin. |
-| `stock_changed` | `finalize_purchase` | `name` | Stok produk berubah dan tidak lagi mencukupi saat transaksi disimpan. |
+| Kode | Modul | Muncul dari | Data | Arti |
+| ---- | ----- | ----------- | ---- | ---- |
+| `invalid_quantity` | `backend.py` | `add_to_cart` | — | Jumlah yang dimasukkan kurang dari 1. |
+| `insufficient_stock` | `backend.py` | `add_to_cart` | `available`, `name` | Jumlah melebihi sisa stok yang bisa dibeli. |
+| `invalid_amount` | `admin_backend.py` | `withdraw_machine_cash` | — | Nominal tarik tunai kurang dari 1. |
+| `insufficient_balance` | `admin_backend.py` | `withdraw_machine_cash` | `cash` | Nominal tarik tunai melebihi saldo mesin. |
+| `empty_cart` | `backend.py` | `finalize_purchase` | — | Keranjang kosong atau seluruh produknya sudah tidak ada. |
+| `underpaid` | `backend.py` | `finalize_purchase` | `missing` | Uang yang dibayar kurang dari total belanja. |
+| `insufficient_cash` | `backend.py` | `finalize_purchase` | `change` | Kembalian melebihi saldo kas mesin. |
+| `stock_changed` | `backend.py` | `finalize_purchase` | `name` | Stok produk berubah dan tidak lagi mencukupi saat transaksi disimpan. |
+
+## Referensi Fungsi `src/backend.py`
+
+Modul ini berisi 13 fungsi untuk alur pembelian dan utilitas database bersama.
 
 ### 1. Koneksi dan utilitas database
 
@@ -213,10 +229,6 @@ lalu melakukan commit dan menutup koneksi. Fungsi ini tidak mengisi data awal ap
 data seed sudah berada di dalam file `src/vending.db`. Dipanggil sekali oleh
 `src/vending_machine.py` sebelum aplikasi berjalan.
 
-**`hash_password(password)`**
-Mengembalikan hash SHA-256 dari `"vending::" + password` dalam bentuk hex. Dipakai saat
-memeriksa login admin dan saat perlu membuat atau mengganti hash password di database.
-
 **`query_all(sql, params=())`**
 Menjalankan query `SELECT` dengan parameter opsional dan mengembalikan seluruh baris hasil
 sebagai list `sqlite3.Row`. Koneksi dibuka dan ditutup otomatis.
@@ -225,14 +237,7 @@ sebagai list `sqlite3.Row`. Koneksi dibuka dan ditutup otomatis.
 Menjalankan perintah `INSERT`, `UPDATE`, atau `DELETE`, lalu commit. Tidak mengembalikan nilai.
 Koneksi selalu ditutup di blok `finally`, termasuk saat query gagal.
 
-### 2. Admin
-
-**`check_admin(username, password)`**
-Mencari admin berdasarkan username. Mengembalikan `False` bila username tidak ada, atau
-membandingkan `password_hash` di database dengan `hash_password(password)`. Hasilnya `True`
-hanya jika keduanya sama.
-
-### 3. Produk
+### 2. Produk (baca)
 
 **`get_products()`**
 Mengembalikan semua produk diurutkan berdasarkan `code`. Dipakai untuk mengisi tabel produk
@@ -246,43 +251,13 @@ primary key yang dipakai sebagai kunci keranjang dan baris tabel.
 Mengembalikan satu produk berdasarkan `code` (misalnya `"01"`), atau `None` bila tidak ada.
 Dipakai saat pengguna mengetik kode lewat keypad dan saat admin memeriksa kode duplikat.
 
-**`create_product(code, name, price, stock)`**
-Menambahkan produk baru ke tabel `products`. Kode produk wajib unik (dijaga oleh constraint
-database); UI sudah memeriksa duplikat sebelum memanggil fungsi ini.
-
-**`update_product(product_id, code, name, price, stock)`**
-Mengubah keempat kolom produk (`code`, `name`, `price`, `stock`) untuk `id` tertentu.
-
-**`delete_product(product_id)`**
-Menghapus produk berdasarkan `id`. Produk yang sudah masuk keranjang akan otomatis diabaikan
-oleh `cart_items` karena datanya tidak lagi ditemukan.
-
-### 4. Saldo kas mesin
+### 3. Saldo kas mesin (baca)
 
 **`get_machine_cash()`**
 Membaca nilai `cash` dari tabel `total_cash` dan mengembalikannya sebagai `int`.
 Mengembalikan `0` bila baris tersebut belum ada.
 
-**`add_machine_cash(amount)`**
-Menambah saldo kas mesin sebesar `amount`. Memakai `INSERT ... ON CONFLICT` sehingga baris
-`cash` otomatis dibuat jika belum ada, dan ditambahkan jika sudah ada. Tidak mengembalikan nilai.
-
-**`withdraw_machine_cash(amount)`**
-Menarik uang dari saldo mesin. Melempar `VendingError("invalid_amount")` bila `amount < 1`
-dan `VendingError("insufficient_balance", cash=...)` bila nominal melebihi saldo. Jika valid,
-saldo dikurangi dan saldo baru dikembalikan sebagai `int`.
-
-### 5. Transaksi
-
-**`get_transactions()`**
-Mengembalikan seluruh transaksi diurutkan dari yang terbaru (`ORDER BY id DESC`) untuk tabel
-riwayat di panel admin.
-
-**`get_gross_profit()`**
-Menjumlahkan kolom `total` dari seluruh baris `transactions` dan mengembalikannya sebagai `int`.
-Dipakai untuk menampilkan **total keuntungan kotor** di menu Riwayat & Saldo. Jika belum ada
-transaksi, hasilnya `0`. Nilai ini berbeda dari saldo kas karena saldo kas dapat berubah
-lewat tambah uang sisa atau tarik tunai admin.
+### 4. Penyimpanan transaksi
 
 **`save_purchase(items, items_text, total, paid, change)`**
 Menyimpan satu transaksi dalam satu koneksi dan satu commit:
@@ -294,7 +269,7 @@ Menyimpan satu transaksi dalam satu koneksi dan satu commit:
 Parameter `items` berupa list pasangan `(produk, jumlah)`, `items_text` berupa ringkasan
 teks untuk riwayat, dan `change` adalah kembalian yang disimpan sebagai `change_amount`.
 
-### 6. Keranjang dan pembayaran
+### 5. Keranjang dan pembayaran
 
 **`cart_items(cart)`**
 Mengubah dictionary keranjang `{product_id: jumlah}` menjadi list pasangan
@@ -338,16 +313,73 @@ Jika berhasil, fungsi mengembalikan dictionary yang dipakai pop-up invoice:
 }
 ```
 
+## Referensi Fungsi `src/admin_backend.py`
+
+Modul ini berisi 9 fungsi untuk kebutuhan panel admin. Koneksi database, `VendingError`,
+`query_all`, `execute`, dan `get_machine_cash` dipakai bersama melalui impor dari
+`src/backend.py`.
+
+### 1. Autentikasi admin
+
+**`hash_password(password)`**
+Mengembalikan hash SHA-256 dari `"vending::" + password` dalam bentuk hex. Dipakai saat
+memeriksa login admin dan saat perlu membuat atau mengganti hash password di database.
+
+**`check_admin(username, password)`**
+Mencari admin berdasarkan username. Mengembalikan `False` bila username tidak ada, atau
+membandingkan `password_hash` di database dengan `hash_password(password)`. Hasilnya `True`
+hanya jika keduanya sama.
+
+### 2. Produk (tulis)
+
+**`create_product(code, name, price, stock)`**
+Menambahkan produk baru ke tabel `products`. Kode produk wajib unik (dijaga oleh constraint
+database); UI sudah memeriksa duplikat sebelum memanggil fungsi ini.
+
+**`update_product(product_id, code, name, price, stock)`**
+Mengubah keempat kolom produk (`code`, `name`, `price`, `stock`) untuk `id` tertentu.
+
+**`delete_product(product_id)`**
+Menghapus produk berdasarkan `id`. Produk yang sudah masuk keranjang akan otomatis diabaikan
+oleh `cart_items` karena datanya tidak lagi ditemukan.
+
+### 3. Saldo kas mesin (tulis)
+
+**`add_machine_cash(amount)`**
+Menambah saldo kas mesin sebesar `amount`. Memakai `INSERT ... ON CONFLICT` sehingga baris
+`cash` otomatis dibuat jika belum ada, dan ditambahkan jika sudah ada. Tidak mengembalikan nilai.
+
+**`withdraw_machine_cash(amount)`**
+Menarik uang dari saldo mesin. Melempar `VendingError("invalid_amount")` bila `amount < 1`
+dan `VendingError("insufficient_balance", cash=...)` bila nominal melebihi saldo. Jika valid,
+saldo dikurangi dan saldo baru dikembalikan sebagai `int`.
+
+### 4. Riwayat dan keuntungan
+
+**`get_transactions()`**
+Mengembalikan seluruh transaksi diurutkan dari yang terbaru (`ORDER BY id DESC`) untuk tabel
+riwayat di panel admin.
+
+**`get_gross_profit()`**
+Menjumlahkan kolom `total` dari seluruh baris `transactions` dan mengembalikannya sebagai `int`.
+Dipakai untuk menampilkan **total keuntungan kotor** di menu Riwayat & Saldo. Jika belum ada
+transaksi, hasilnya `0`. Nilai ini berbeda dari saldo kas karena saldo kas dapat berubah
+lewat tambah uang sisa atau tarik tunai admin.
+
 ### Urutan pemanggilan utama
 
 ```
-frontend.AdminLoginDialog → check_admin
-frontend.PurchaseFrame    → add_to_cart / cart_items / cart_total
-frontend.PaymentFrame     → finalize_purchase
-finalize_purchase         → cart_items → cart_total → get_machine_cash → save_purchase
-frontend.AdminWindow      → get_products / create_product / update_product / delete_product
-                            get_transactions / get_gross_profit / get_machine_cash
-                            add_machine_cash / withdraw_machine_cash
+frontend.AdminLoginDialog → admin_backend.check_admin
+frontend.PurchaseFrame    → backend.get_products / get_product_by_code / get_product_by_id
+                            backend.add_to_cart / cart_items / cart_total
+frontend.PaymentFrame     → backend.finalize_purchase
+backend.finalize_purchase → backend.cart_items → backend.cart_total
+                            → backend.get_machine_cash → backend.save_purchase
+frontend.AdminWindow      → admin_backend.get_transactions / get_gross_profit
+                            admin_backend.create_product / update_product / delete_product
+                            backend.get_products / get_product_by_id / get_product_by_code
+                            backend.get_machine_cash
+                            admin_backend.add_machine_cash / withdraw_machine_cash
 ```
 
 ## Catatan
