@@ -128,7 +128,7 @@ Di bagian atas tersedia:
 | `products`     | `id`, `code`, `name`, `price`, `stock`                              |
 | `transactions` | `id`, `items`, `total`, `paid`, `change_amount`, `created_at`       |
 | `admins`       | `id`, `username`, `password_hash`                                   |
-| `settings`     | `key`, `value` (menyimpan saldo kas mesin pada key `cash`)          |
+| `total_cash`  | `key`, `value` (menyimpan saldo kas mesin pada key `cash`)          |
 
 Saldo kas awal adalah **Rp 200.000**. Setiap transaksi menambah saldo kas sebesar total belanja
 (uang masuk dikurangi kembalian yang keluar).
@@ -148,6 +148,7 @@ vending-machine/
 │   └── vending.db           # database siap pakai (berisi produk, admin, saldo kas)
 ├── admin-tool/
 │   ├── add_user.py          # skrip mandiri tambah/ganti user admin
+│   ├── seed_products.py     # skrip mandiri isi data dummy produk
 │   └── README.md            # panduan penggunaan admin-tool
 ├── README.md                # dokumentasi ini
 └── PROGRESS.md              # catatan progres pengembangan
@@ -206,7 +207,7 @@ Membuka koneksi SQLite ke `DB_FILE` dengan `row_factory = sqlite3.Row`, sehingga
 bisa diakses seperti dictionary (`row["name"]`). Pemanggil bertanggung jawab menutup koneksi.
 
 **`init_database()`**
-Membuat empat tabel bila belum ada: `admins`, `products`, `transactions`, dan `settings`,
+Membuat empat tabel bila belum ada: `admins`, `products`, `transactions`, dan `total_cash`,
 lalu melakukan commit dan menutup koneksi. Fungsi ini tidak mengisi data awal apa pun; seluruh
 data seed sudah berada di dalam file `src/vending.db`. Dipanggil sekali oleh
 `src/vending_machine.py` sebelum aplikasi berjalan.
@@ -258,7 +259,7 @@ oleh `cart_items` karena datanya tidak lagi ditemukan.
 ### 4. Saldo kas mesin
 
 **`get_machine_cash()`**
-Membaca nilai `cash` dari tabel `settings` dan mengembalikannya sebagai `int`.
+Membaca nilai `cash` dari tabel `total_cash` dan mengembalikannya sebagai `int`.
 Mengembalikan `0` bila baris tersebut belum ada.
 
 **`add_machine_cash(amount)`**

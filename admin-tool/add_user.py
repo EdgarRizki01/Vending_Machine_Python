@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS transactions (
     change_amount INTEGER NOT NULL,
     created_at TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS settings (
+CREATE TABLE IF NOT EXISTS total_cash (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
