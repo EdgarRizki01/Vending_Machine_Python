@@ -1465,8 +1465,7 @@ class AdminWindow(tk.Toplevel):
             bg=CARD,
             fg=MUTED,
             font=ui_font(9, "bold"),
-        ).pack(side="left")
-        make_button(footer, "Selesai", self.ask_again, style="light").pack(side="right")
+        ).pack(anchor="w")
 
     def build_cash(self):
         box = tk.Frame(self.content_body, bg=SOFT)
@@ -1588,12 +1587,6 @@ class AdminWindow(tk.Toplevel):
 
     def refresh_cash_balance(self):
         self.cash_balance_label.configure(text=rupiah(get_machine_cash()))
-
-    def ask_again(self):
-        if ask_confirmation(self, "Selesai", "Apakah ingin melakukan operasi lagi?"):
-            self.open_operation(self.current_operation)
-        else:
-            self.logout()
 
     def logout(self):
         if not ask_confirmation(

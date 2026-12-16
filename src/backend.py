@@ -45,7 +45,7 @@ def init_database():
                 change_amount INTEGER NOT NULL,
                 created_at TEXT NOT NULL
             );
-            CREATE TABLE IF NOT EXISTS settings (
+            CREATE TABLE IF NOT EXISTS total_cash (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
             );
@@ -117,13 +117,13 @@ def delete_product(product_id):
 
 
 def get_machine_cash():
-    row = query_all("SELECT value FROM settings WHERE key = 'cash'")
+    row = query_all("SELECT value FROM total_cash WHERE key = 'cash'")
     return int(row[0]["value"]) if row else 0
 
 
 def add_machine_cash(amount):
     execute(
-        "INSERT INTO settings (key, value) VALUES ('cash', ?)"
+        "INSERT INTO total_cash (key, value) VALUES ('cash', ?)"
         " ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + CAST(excluded.value AS INTEGER)",
         (str(amount),),
     )
@@ -138,7 +138,7 @@ def withdraw_machine_cash(amount):
         raise VendingError("insufficient_balance", cash=cash)
 
     execute(
-        "UPDATE settings SET value = CAST(value AS INTEGER) - ? WHERE key = 'cash'",
+        "UPDATE total_cash SET value = CAST(value AS INTEGER) - ? WHERE key = 'cash'",
         (amount,),
     )
     return cash - amount
@@ -188,10 +188,10 @@ def save_purchase(items, items_text, total, paid, change):
             (items_text, total, paid, change, datetime.now().strftime(TIME_FORMAT)),
         )
         cash = int(
-            connection.execute("SELECT value FROM settings WHERE key = 'cash'").fetchone()[0]
+            connection.execute("SELECT value FROM total_cash WHERE key = 'cash'").fetchone()[0]
         )
         connection.execute(
-            "UPDATE settings SET value = ? WHERE key = 'cash'", (str(cash + total),)
+            "UPDATE total_cash SET value = ? WHERE key = 'cash'", (str(cash + total),)
         )
         connection.commit()
     finally:
